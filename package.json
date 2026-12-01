@@ -5,7 +5,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "sync": "vpx ./scripts/sync.ts"
   },
   "dependencies": {
     "hono": "^4.13.16"
