@@ -4,6 +4,7 @@ import { ErrorSchema, PaginationQuerySchema } from "@/schema/common";
 import { WorkListResponseSchema } from "@/schema/work";
 import { paginate } from "@/lib/pagination";
 import { createRouter } from "@/lib/router";
+import { formatIsdn } from "@/lib/isdn";
 
 /** `GET /v1/isdn` のルート定義。バリデーション・型・OpenAPIスキーマの元になる。 */
 const listRoute = createRoute({
@@ -31,5 +32,19 @@ export const worksRoutes = createRouter();
 
 worksRoutes.openapi(listRoute, (c) => {
   const { page, limit } = c.req.valid("query");
-  return c.json(paginate(works, page, limit), 200);
+  const { data, page: pageInfo } = paginate(works, page, limit);
+
+  return c.json(
+    {
+      data: data.map((work) => ({
+        isdn: work.isdn,
+        isdn_formatted: formatIsdn(work.isdn, work.circle.code),
+        title: work.title,
+        circle: work.circle,
+        issue_date: work.issue_date,
+      })),
+      page: pageInfo,
+    },
+    200,
+  );
 });

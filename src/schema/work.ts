@@ -8,6 +8,10 @@ export const WorkSchema = z
       .number()
       .int()
       .openapi({ description: "13桁のISDN(ハイフンなし)", example: 2784874793012 }),
+    isdn_formatted: z.string().openapi({
+      description: "表示用のISDN(ハイフン区切り)。データには保存せず、レスポンスで組み立てる",
+      example: "278-4-874793-01-2",
+    }),
     title: z.string().openapi({ description: "作品名", example: "物語のかけら ミッドナイト東京" }),
     circle: z.object({
       code: z.string().openapi({
