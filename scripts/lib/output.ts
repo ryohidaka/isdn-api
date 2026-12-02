@@ -10,12 +10,13 @@ const serialize = (items: readonly unknown[]): string =>
 /**
  * 内容が変わったときだけ書き込む。親ディレクトリが無ければ作る。
  *
+ * @param dir - 出力先ディレクトリ
  * @param path - `data/` からの相対パス
  * @param content - ファイルの内容
  * @returns 書き込んだら true
  */
-const writeIfChanged = async (path: string, content: string): Promise<boolean> => {
-  const url = new URL(path, DATA_DIR);
+const writeIfChanged = async (dir: URL, path: string, content: string): Promise<boolean> => {
+  const url = new URL(path, dir);
   if ((await readFile(url, "utf8").catch(() => null)) === content) return false;
   await mkdir(new URL(".", url), { recursive: true });
   await writeFile(url, content);
@@ -28,16 +29,21 @@ const writeIfChanged = async (path: string, content: string): Promise<boolean> =
  *
  * @param dataset - `data/` からの相対パス → ファイルに書く配列
  * @param total - 作品の総数(`meta.json` に記録する)
+ * @param dir - 出力先ディレクトリ(既定は `data/`)
  * @returns 変更があれば true
  */
-export const writeDataset = async (dataset: Dataset, total: number): Promise<boolean> => {
+export const writeDataset = async (
+  dataset: Dataset,
+  total: number,
+  dir: URL = DATA_DIR,
+): Promise<boolean> => {
   const files = [...dataset]
     .map(([path, items]) => [path, serialize(items)] as const)
     .sort(([a], [b]) => (a < b ? -1 : 1));
 
   let changed = false;
   for (const [path, content] of files) {
-    changed = (await writeIfChanged(path, content)) || changed;
+    changed = (await writeIfChanged(dir, path, content)) || changed;
   }
   if (!changed) return false;
 
@@ -45,6 +51,6 @@ export const writeDataset = async (dataset: Dataset, total: number): Promise<boo
   for (const [path, content] of files) hash.update(path).update(content);
 
   const meta = { generated_at: new Date().toISOString(), total, source_hash: hash.digest("hex") };
-  await writeFile(new URL(FILES.meta, DATA_DIR), `${JSON.stringify(meta, null, 2)}\n`);
+  await writeFile(new URL(FILES.meta, dir), `${JSON.stringify(meta, null, 2)}\n`);
   return true;
 };
