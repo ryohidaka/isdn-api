@@ -1,3 +1,37 @@
+# isdn-api
+
+[国際標準同人誌番号(ISDN)](https://isdn.jp/)の登録情報を取得できる、非公式の読み取り専用API。Hono を Cloudflare Workers で動かし、データは isdn.jp から取得して `data/` の JSON として同梱する。実行時に、外部へアクセスしない。
+
+## コマンド
+
+- `vp run dev`: `wrangler dev` で起動(http://localhost:8787)。`vp dev` は Vite の組み込みで、別物
+- `vp test` / `vp check`: テスト / フォーマット・Lint・型チェック。変更後は、両方を通す
+- `vp run sync`: isdn.jp からデータを取得して、`data/` を更新(外部アクセスあり。必要なときだけ実行する)
+
+## ディレクトリ
+
+- `src/`: Worker(Hono)。`lib/`、`routes/`、`schema/`
+- `scripts/`: データの取得と OpenAPI の生成。Worker には含めない
+- `data/`: 生成物。**手で編集しない**
+- `test/`: テスト。`scripts/` と `src/` に対応する
+
+## 規約
+
+- JSON のキーとクエリパラメータは、スネークケース(`issue_date`)。`data/*.json` と API のレスポンスで、同じキーを使い、変換層は作らない
+- `isdn` は13桁の数値。ハイフン区切りの `isdn_formatted` は、`data/` に保存せず、レスポンスで組み立てる(`src/lib/isdn.ts`)
+- ISDN のハイフンの位置は固定ではない(`278-4-874793-01-2`、`278-89-88512-01-9`)。サークルコード(`グループ記号-登録者記号`)の桁数から決める
+- スキーマは `src/schema/` の zod(`@hono/zod-openapi`)を唯一の定義とし、バリデーション・型・OpenAPI をここから作る
+- 一覧は `page` + `limit`(上限100)。最終ページより先は、空配列で 200
+- エラーは `{ "error": { "code": "...", "message": "..." } }`。404 と 500 は Hono の既定に任せる
+- `src/` の `data/*.json` の import には、`with { type: "json" }` を付ける
+- 関数には、TSDoc を書く
+- コミットメッセージは、Conventional Commits 形式で、説明は日本語。依存関係は `build(deps)`
+
+## 注意
+
+- isdn.jp への負荷を避ける。リクエストの間隔(既定 500ms)と User-Agent を変えない。テストでは、実際にアクセスしない
+- `scripts/` は `vpx` で実行する(素の `node` では、拡張子なしの import が解決できない)
+
 <!--VITE PLUS START-->
 
 # Using Vite+, the Unified Toolchain for the Web
